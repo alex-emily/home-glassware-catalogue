@@ -257,6 +257,7 @@
       <div id="selection-content"></div>
       <div class="modal-actions">
         <button class="button" type="button" data-copy>Copy codes</button>
+        <button class="button" type="button" data-image-sheet>Open image sheet</button>
         <button class="button" type="button" data-csv>Download CSV</button>
         <button class="button primary" type="button" data-copy-message>Copy enquiry message</button>
       </div>
@@ -385,7 +386,7 @@
         content.innerHTML = items.length ? '<ul class="selected-list">' + items.map(function (item) {
           return '<li><img src="' + item.image + '" alt="" /><span><strong>' + escapeHtml(item.name) + '</strong><code>' + item.id + '</code></span><button class="remove" type="button" data-remove="' + item.id + '" aria-label="Remove ' + escapeHtml(item.name) + '">&times;</button></li>';
         }).join('') + '</ul>' : '<div class="empty"><div><h2>No products selected</h2><p>Close this window and select products from the catalogue.</p></div></div>';
-        document.querySelectorAll('[data-copy], [data-csv], [data-copy-message]').forEach(function (button) { button.disabled = items.length === 0; });
+        document.querySelectorAll('[data-copy], [data-csv], [data-copy-message], [data-image-sheet]').forEach(function (button) { button.disabled = items.length === 0; });
       }
       function openSelection() {
         renderSelection();
@@ -397,6 +398,29 @@
       }
       function copyText(text, success) {
         navigator.clipboard.writeText(text).then(function () { notify(success); }, function () { notify('Copy failed. Please copy the codes manually.'); });
+      }
+      function openImageSheet() {
+        var items = selectedProducts();
+        if (!items.length) {
+          notify('Select products first');
+          return;
+        }
+        var sheet = window.open('', '_blank');
+        if (!sheet) {
+          notify('Popup blocked. Allow popups to open the image sheet.');
+          return;
+        }
+        var today = new Date().toISOString().slice(0, 10);
+        var baseHref = location.href.replace(/[^\/]*$/, '');
+        sheet.document.write('<!doctype html><html lang="en"><head><meta charset="utf-8"><base href="' + baseHref + '"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Glassware Selection ' + today + '</title><style>' +
+          '@page{size:A4 landscape;margin:12mm}*{box-sizing:border-box}body{margin:0;background:#f7f8f8;color:#1d2228;font:14px/1.45 Arial,Helvetica,sans-serif}.sheet{padding:28px}.head{display:flex;justify-content:space-between;gap:24px;align-items:end;margin-bottom:22px;border-bottom:1px solid #d8dddf;padding-bottom:18px}.kicker{margin:0 0 6px;color:#687178;font:700 10px/1.2 Arial,Helvetica,sans-serif;letter-spacing:.12em;text-transform:uppercase}h1{margin:0;font-size:28px;letter-spacing:-.02em}.meta{text-align:right;color:#687178;font-size:12px}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.item{break-inside:avoid;background:white;border:1px solid #dfe4e6;padding:12px;min-height:230px;display:grid;grid-template-rows:1fr auto}.photo{display:grid;place-items:center;min-height:168px;background:#fafafa}.photo img{max-width:100%;max-height:168px;object-fit:contain}.code{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid #e6eaec}.code strong{font-size:15px;letter-spacing:.03em}.code span{color:#687178;font-size:11px}.note{margin-top:18px;color:#687178;font-size:11px}@media print{body{background:white}.sheet{padding:0}.item{min-height:215px}.photo{min-height:156px}.photo img{max-height:156px}.no-print{display:none!important}}@media(max-width:760px){.sheet{padding:18px}.head{display:block}.meta{text-align:left;margin-top:10px}.grid{grid-template-columns:repeat(2,1fr)}.item{min-height:210px}}' +
+          '</style></head><body><main class="sheet"><section class="head"><div><p class="kicker">Home Glassware Selection</p><h1>Selected Product Images</h1></div><div class="meta">' + items.length + ' selected products<br>Generated ' + today + '</div></section><section class="grid">' +
+          items.map(function (item) {
+            return '<article class="item"><div class="photo"><img src="' + item.image + '" alt="' + escapeHtml(item.id) + '"></div><div class="code"><strong>' + item.id + '</strong><span>Details on request</span></div></article>';
+          }).join('') +
+          '</section><p class="note">Use these images and product codes for quotation confirmation. Dimensions, packaging, MOQ, lead time, and pricing should be confirmed by sales.</p><p class="note no-print">Tip: use the browser print command to save this sheet as a PDF, or take screenshots to send through chat apps.</p></main></body></html>');
+        sheet.document.close();
+        notify('Image sheet opened');
       }
 
       document.addEventListener('click', function (event) {
@@ -429,6 +453,7 @@
       document.querySelector('[data-viewer-next]').addEventListener('click', function () { viewerIndex += 1; updateViewer(); });
       document.querySelector('[data-pick-current]').addEventListener('click', function () { toggleProduct(visibleProducts[viewerIndex].id); });
       document.querySelector('[data-copy]').addEventListener('click', function () { copyText(codeText(), 'Product codes copied'); });
+      document.querySelector('[data-image-sheet]').addEventListener('click', openImageSheet);
       document.querySelector('[data-copy-message]').addEventListener('click', function () { copyText(enquiryText(), 'Enquiry message copied'); });
       document.querySelector('[data-csv]').addEventListener('click', function () {
         var rows = ['Product Code,Product Name,Category'].concat(selectedProducts().map(function (item) { return [item.id, '"' + item.name.replace(/"/g, '""') + '"', item.category].join(','); }));
